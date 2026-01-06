@@ -1,0 +1,442 @@
+openapi: 3.0.3
+info:
+  title: Planet Information API
+  description: |
+    API for retrieving information about planets in our solar system, including details, weather conditions, and search functionality.
+    
+    This API provides comprehensive data about the eight planets in our solar system, including:
+    - Basic planetary data (mass, diameter, distance from sun)
+    - Orbital and rotational periods
+    - Atmospheric composition
+    - Habitability status
+    - Current weather conditions
+    - Advanced search and filtering capabilities
+  version: 1.0.0
+  contact:
+    name: Planet Information API
+    url: https://planets.api.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://planets.api.com
+    description: Production server
+  - url: https://stage.planets.api.com
+    description: Staging server
+  - url: https://test.planets.api.com
+    description: Test server
+  - url: https://dev.planets.api.com
+    description: Development server
+  - url: http://localhost:3000
+    description: Local development server
+
+paths:
+  /:
+    get:
+      summary: API Welcome and Information
+      description: Returns welcome message, version information, and available endpoints
+      operationId: getApiInfo
+      tags:
+        - General
+      responses:
+        '200':
+          description: API information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiInfo'
+              example:
+                message: "Welcome to the Planet Information API! 🪐"
+                version: "1.0.0"
+                endpoints:
+                  - "GET /planets - List all planets"
+                  - "GET /planets/{name} - Get planet details"
+                  - "GET /planets/{name}/weather - Get planet weather"
+                  - "GET /planets/search - Search planets with filters"
+                examples:
+                  - "/planets"
+                  - "/planets/mars"
+                  - "/planets/earth/weather"
+                  - "/planets/search?habitable=true"
+                  - "/planets/search?minMoons=1&maxDistance=500"
+
+  /planets:
+    get:
+      summary: List all planets
+      description: Retrieve all planets in the solar system with optional sorting
+      operationId: getAllPlanets
+      tags:
+        - Planets
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: sortBy
+          in: query
+          description: Field to sort by (e.g., distanceFromSun, diameter, mass, name)
+          required: false
+          schema:
+            type: string
+            enum: [name, distanceFromSun, diameter, mass, moons, orbitalPeriod, rotationPeriod]
+          example: distanceFromSun
+        - name: order
+          in: query
+          description: Sort order
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+          example: asc
+      responses:
+        '200':
+          description: List of planets retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanetListResponse'
+
+  /planets/{name}:
+    get:
+      summary: Get planet details
+      description: Get detailed information about a specific planet
+      operationId: getPlanetByName
+      tags:
+        - Planets
+      parameters:
+        - name: name
+          in: path
+          description: Name of the planet (case-insensitive)
+          required: true
+          schema:
+            type: string
+            enum: [mercury, venus, earth, mars, jupiter, saturn, uranus, neptune]
+          example: earth
+      responses:
+        '200':
+          description: Planet details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanetResponse'
+        '404':
+          description: Planet not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Planet not found"
+
+  /planets/{name}/weather:
+    get:
+      summary: Get planet weather
+      description: Get current weather conditions for a specific planet
+      operationId: getPlanetWeather
+      tags:
+        - Weather
+      parameters:
+        - name: name
+          in: path
+          description: Name of the planet (case-insensitive)
+          required: true
+          schema:
+            type: string
+            enum: [mercury, venus, earth, mars, jupiter, saturn, uranus, neptune]
+          example: mars
+      responses:
+        '200':
+          description: Weather data retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeatherResponse'
+        '404':
+          description: Planet not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /planets/search:
+    get:
+      summary: Search and filter planets
+      description: Search planets using various criteria and filters
+      operationId: searchPlanets
+      tags:
+        - Search
+      parameters:
+        - name: habitable
+          in: query
+          description: Filter for habitable or potentially habitable planets
+          required: false
+          schema:
+            type: boolean
+          example: true
+        - name: minMoons
+          in: query
+          description: Minimum number of moons
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+          example: 1
+        - name: maxDistance
+          in: query
+          description: Maximum distance from sun (in million km)
+          required: false
+          schema:
+            type: number
+            minimum: 0
+          example: 500
+        - name: hasAtmosphere
+          in: query
+          description: Filter for planets with substantial atmosphere (excludes thin atmospheres)
+          required: false
+          schema:
+            type: boolean
+          example: true
+      responses:
+        '200':
+          description: Search results retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+
+components:
+  schemas:
+    ApiInfo:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Welcome message
+        version:
+          type: string
+          description: API version
+        endpoints:
+          type: array
+          items:
+            type: string
+          description: List of available endpoints
+        examples:
+          type: array
+          items:
+            type: string
+          description: Example API calls
+      required:
+        - message
+        - version
+        - endpoints
+        - examples
+
+    Planet:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique planet identifier
+          example: 3
+        name:
+          type: string
+          description: Name of the planet
+          example: "Earth"
+        distanceFromSun:
+          type: number
+          description: Distance from the Sun in million kilometers
+          example: 149.6
+        diameter:
+          type: number
+          description: Planet diameter in kilometers
+          example: 12756
+        mass:
+          type: number
+          description: Planet mass in 10^24 kg
+          example: 5.97
+        moons:
+          type: integer
+          description: Number of moons
+          minimum: 0
+          example: 1
+        orbitalPeriod:
+          type: number
+          description: Orbital period in Earth days
+          example: 365
+        rotationPeriod:
+          type: number
+          description: Rotation period in Earth days
+          example: 1
+        atmosphere:
+          type: string
+          description: Atmospheric composition
+          example: "Nitrogen (78%), Oxygen (21%)"
+        habitability:
+          type: string
+          description: Habitability status
+          enum: ["Habitable", "Potentially habitable", "Not habitable"]
+          example: "Habitable"
+        description:
+          type: string
+          description: Brief description of the planet
+          example: "Our home planet, perfect for life"
+      required:
+        - id
+        - name
+        - distanceFromSun
+        - diameter
+        - mass
+        - moons
+        - orbitalPeriod
+        - rotationPeriod
+        - atmosphere
+        - habitability
+        - description
+
+    Weather:
+      type: object
+      properties:
+        temperature:
+          type: number
+          description: Average temperature in Celsius
+          example: 15
+        condition:
+          type: string
+          description: Weather condition description
+          example: "Varied weather patterns"
+        windSpeed:
+          type: number
+          description: Wind speed in km/h
+          example: 10
+        temperatureUnit:
+          type: string
+          description: Temperature unit
+          example: "Celsius"
+        windSpeedUnit:
+          type: string
+          description: Wind speed unit
+          example: "km/h"
+        lastUpdated:
+          type: string
+          format: date-time
+          description: Last update timestamp
+          example: "2025-07-23T10:30:00.000Z"
+      required:
+        - temperature
+        - condition
+        - windSpeed
+        - temperatureUnit
+        - windSpeedUnit
+        - lastUpdated
+
+    PlanetResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Planet'
+      required:
+        - success
+        - data
+
+    PlanetListResponse:
+      type: object
+      properties:
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        success:
+          type: boolean
+          example: true
+        count:
+          type: integer
+          description: Number of planets returned
+          example: 8
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Planet'
+      required:
+        - success
+        - count
+        - data
+
+    WeatherResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        planet:
+          type: string
+          description: Planet name
+          example: "Mars"
+        data:
+          $ref: '#/components/schemas/Weather'
+      required:
+        - success
+        - planet
+        - data
+
+    SearchResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        count:
+          type: integer
+          description: Number of planets matching search criteria
+          example: 2
+        filters:
+          type: object
+          description: Applied search filters
+          additionalProperties: true
+          example:
+            habitable: "true"
+            minMoons: "1"
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Planet'
+      required:
+        - success
+        - count
+        - filters
+        - data
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          description: Error message
+          example: "Planet not found"
+      required:
+        - success
+        - message
+
+tags:
+  - name: General
+    description: General API information
+  - name: Planets
+    description: Planet data and information
+  - name: Weather
+    description: Planet weather conditions
+  - name: Search
+    description: Planet search and filtering
